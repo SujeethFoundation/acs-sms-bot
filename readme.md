@@ -4,23 +4,10 @@ Two Azure Functions that send and receive text messages for the Sujeeth Foundati
 
 The Foundation's admin app uses it to text mentors when a substitute request comes in. See the platform docs in [`architecture/`](https://github.com/SujeethFoundation/sujeethfoundation.github.io/tree/main/architecture) in the website repo for how this fits with the rest of the platform.
 
-## Platform architecture
+## Documentation
 
-The Sujeeth Foundation helps college students network into their first job through Career Circles, a six-week mentorship program. Students, mentors and partners use two front ends, the static site at sujeeth.org and a Power Pages portal, both on one Dataverse environment. Azure Function apps add chat, knowledge search, payments, short links and texting. The Dataverse side (Base Camp, circles, book requests, surveys, credentials, the Career Ascent course) ships as Dataverse solutions and has no repo.
-
-| Repo (README) | Role |
-|---|---|
-| [`sujeethfoundation.github.io`](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/README.md) | Website at sujeeth.org, wiki, Discussions, course player and Power Pages CSS |
-| [`chat`](https://github.com/SujeethFoundation/chat/blob/main/README.md) | Chat API behind the site's assistant widget |
-| [`mcp`](https://github.com/SujeethFoundation/mcp/blob/main/README.md) | MCP server (Career Compass) that AI assistants use to search Foundation knowledge |
-| [`ontology`](https://github.com/SujeethFoundation/ontology/blob/main/README.md) | Concept graph and governance: concepts, approved domains, Feelings API |
-| [`websearch`](https://github.com/SujeethFoundation/websearch/blob/main/README.md) | Crawler and hybrid search over ontology-approved websites |
-| [`wikisearch`](https://github.com/SujeethFoundation/wikisearch/blob/main/README.md) | Keyword search over the GitHub wiki |
-| [`payments`](https://github.com/SujeethFoundation/payments/blob/main/README.md) | PayPal checkout and webhook for online courses |
-| [`shortener`](https://github.com/SujeethFoundation/shortener/blob/main/README.md) | Link shortener for go.sujeeth.org |
-| [`acs-sms-bot`](https://github.com/SujeethFoundation/acs-sms-bot/blob/main/readme.md) | Texting through Azure Communication Services |
-
-Architecture docs, in the website repo's `architecture/` folder: [platform architecture](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/platform-architecture.md) (repos, Azure apps, how they connect), [data model and portal](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/platform-data-model-and-portal.md) (Dataverse tables, solutions, Power Pages) and [business architecture](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/architecture/business-architecture.md) (vision, assumptions, tests). This block is the same in every repo's README; the canonical copy is in the platform architecture doc.
+This repo follows the [Sujeeth Foundation documentation standard](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/docs/github.md).
+The platform map is in the [platform architecture doc](https://github.com/SujeethFoundation/sujeethfoundation.github.io/blob/main/docs/platform-architecture.md).
 
 **This repo:** `SendSMS` is called from Power Automate (the admin app's Quick Tasks text mentors about substitute requests). `RelayReply` receives inbound texts from Event Grid.
 
@@ -108,6 +95,21 @@ Pushing to `main` runs the workflow in `.github/workflows/main_acs-sms-bot.yml`,
 - `@azure/communication-sms` is pinned to a prerelease (`^1.2.0-beta.3`).
 - There are no tests.
 - Opt-out handling (STOP replies) is not in this code. Confirm what ACS applies to the number in use.
+
+## Tests
+
+None yet. `npm test` prints a placeholder. Until tests exist, check a change by sending a text to your own number through `SendSMS`, and by posting a sample inbound event to `RelayReply`.
+
+## Seams
+
+Every connection this repo has with another part of the platform. The standard keeps the cross-repo table.
+
+| Direction | Other side | How | Contract lives in |
+|---|---|---|---|
+| Called by | Power Automate (the admin app's Quick Tasks text mentors about substitute requests) | `SendSMS`, HTTP POST `{ "to", "message" }`, function key | SendSMS |
+| Called by | Event Grid, on an inbound ACS SMS event | `RelayReply` | Event Grid setup |
+| Calls | Azure Communication Services SMS | `@azure/communication-sms` | Settings |
+| Gap | Dataverse | Replies are not written back to the substitute request | Known limits; `docs/dataverse.md` in the website repo |
 
 ## License
 
